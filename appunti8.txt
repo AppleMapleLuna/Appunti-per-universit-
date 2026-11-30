@@ -1,0 +1,258 @@
+30/11/2026
+# GIOVEDI' PROSSIMO C'E' UNA PROVA DI ESAME 
+
+TYPING STATICO IN PYTHON 
+Perché ci interessa annotare? Per tenere il codice piccola mantenibile e utilizzare da altri programmatori
+
+1. Chi verifica?
+Runtime > Esegue oggetti e operazioni 
+Checker > Analizza annotazioni senza eseguire 
+Team > Decide policy e rigore 
+
+Dinamico a runtime, statico nell'analisi 
+
+x = 1 
+x = "uno"
+# python lo consente 
+
+x: int = 1
+x = "uno"
+# diagnostica prima del run dice che è sbagliato 
+
+Benefici e costi vanno bilanciati
+> Alcuni sono legati a contratti come API 
+
+ANNOTA ATTRIBUTI E COSTRUTTORE 
+
+class PuntO:
+    x: float 
+    y: float
+
+    def __init__(self,x:float,y:float)-> None:
+        self.x = x
+        self.y = y 
+
+
+Esiste x e y, l'oggetto istanza sono tipo float 
+
+LE COLLEZIONI ESPLICITANO IL TIPO DEGLI ELEMNETI 
+list[str]
+tuple[int,str]
+set[int]
+dict[str,float]
+
+Tipi base built-in in python
+
+Optional[T] significa T oppure None 
+FORMA MODERNA = T | None 
+
+def trova(indice; int)ù
+
+prima di eseguire non 
+
+c'è anche Optional
+def trova(indice:int)->None:
+    if indice < 0:
+    return None 
+    return "elemento" 
+
+valore = trova(-1)
+if valore is not None:
+    print(valore.upper())
+
+questo è stato scoperto a runtime 
+
+l'alternativa is fa str|None oppure optional 
+
+Se si usa la stessa variabile per dopo si usa isistance
+
+ANNOTA *ARGS E **KWARGS" SUI SINGOLI VALORI 
+
+def registra(*eventi: str, **campi:int) > None:
+
+PYRIGHT OR PYLANCE BOH QUALSIASI COSA FUNZIONA
+
+SOTTOTIPI E TIPI PARAMETRIZZATI 
+class Animale: 
+    pass 
+class Gatto(Animale):
+    def miagola(self)-> str;
+        return "Miao"
+
+class Cane (Animale):
+    pass 
+
+LE LIST SONO INVARANTI 
+gatti : list(Gatto) = [Gatto()]
+
+In python tutti gli oggetti sono invarianti
+
+Stessa lista due nomi
+
+Se ignoriamo il checker;
+ultimo = gatti[-1]
+ultimo.miagola()
+# AttributeError è un cane.
+
+Tutti gli oggetti sono invarianti sul tipo 
+
+Contro parti: non sempre l'invarianza basta perché è troppo resistriva.
+
+COVARIANZA: LETTURA CON SEQUENCE 
+
+from collections.abc import sequence 
+
+def primo(xs: Sequence[Animale]) -> Animale:
+    retun xs[0]
+
+gatti: list(Gatto) = Gasto()
+a = primo(gatti)
+
+
+Tipi covarianti = permette relazione di sottotipo da tipi 
+
+Perché non succede un errore dall'interprete? Ritorna il primo elemneto
+
+Ti dò una sequenza ma qualsiasi tipo mi dai, lo vedo come tipo in uscita.
+
+CONTROVARIANZA NEI PARAMETRI 
+from collections.abc import Callable 
+
+def cura_animale(a: Animale)->None:
+    point("Visita completata)
+
+def visita_gatto(
+    cura: Callable[[Gatto],None] 
+)   -> None:
+    cura(Gatto())
+
+visita_gatto(cura_animale)  # OK, senza questo visita gatto averbbe gestito solo gatti
+
+Il tipo dov'è? È un tipo in ingresso che prende qualsiasi cosa di animale devono uscire 
+
+L'unica cosa che cambia è che nel caso di prima facciamo tipi in uscita, 
+in questo caso discutiamo di tipi in entrata.
+
+CALLABLE di Gatto in None non è sottotipo ma è supertipo di cura(Gatto())
+
+COVARIANZA = Tipi generici relazionati come loro tipi
+CONTROVARIANZA = Tipo generico è sottotipo di tipo generico dal punto di vista di generalità
+
+Tutto ciò che cura di gatto fa, call animale fa
+
+Tutto per rendere il codice più generale 
+
+Se sono rovesciati: errore
+
+INVARIANZA = list[Gatto] non sostituisce list[Animale] e viceversa 
+COVARIANZA = Sequence[Gatto] può sostituire Sequence[Animale] → OUTPUT
+CONTROVARIANZA = Callable[[Animale],None] può sostituire Callable[[Gatto],None] → INPUT 
+
+Qualsiasi classe che hai è invariante, ovvero Gatto deve fare match con Gatto, non con gli altri 
+
+Quali assegnazioni sono sicure 
+
+from collections.abc import Callable,Sequence 
+lg: list[Gatto] = [Gatto()]
+sg: Sequence[Gatto] = lg 
+fa = cura_animale 
+fg = cura_gatto
+
+la: list[Animale] = lg              # errore 
+sa: Sequence[Animale] = sg          # vero 
+cg: Callable[[Gatto],None] = fa     # Vero
+ca: Callable[[Animale],None] = fg   # errore
+
+UNION DESCRIVE ALTERNATIVE ESPLICITE (già spiegato)
+
+ANY E OBJECT DANNO GARANZIE DIVERSE 
+def usa(x:Any):             # Uso qualsiasi tipo, non angosciare
+    return x.non_esiste()
+# il checker può tacere 
+
+def usa(x:object):              # Non interessa il tipo, 
+                                # ma se uso questo vuol dire che il suo tipo è proprio Object
+    return x.non_esiste()
+# diagnostica 
+
+Any = Non interagire, disabilisco il type checker 
+Object = Controllo dei vari tipi 
+
+TIPIZZA UNA CALLBACK
+
+from collections.abc import Callable 
+def esegui(
+    operazione: Callable[[int,int],int],
+    a: int,
+    b: int
+) -> int:
+    return operazione(a,b)
+
+esegui(lambda x,y: x+y, 2,3)
+
+
+TypeVar collega più posizioni dello stesso tipo 
+lista = classe generica perché non si stabilisce che tipo di valore hanno 
+
+Una funzione identità conserva il tipo 
+
+from typing import TypeVar 
+T = TypeVar("T")
+def identita(valore: T)-> T:
+    return valore 
+
+numero = identita(42)       #int 
+testo = identita("ciao")    # str 
+
+Questo è interessante per tipi sulle nostre chiamate 
+Identità sulla stringa "ciao" vuol dire tipare al type checker che il testo è di tipo stringa senza 
+che noi dobbiamo farci nulla: lo deduce da solo. 
+FUNZIONE GENERICA 
+Dal punto di vista del codice non cambia, è solo annotazione 
+
+Dal punto di vista di errori Python non li tocca.
+
+Se non c'è T cosa facciamo? ANY 
+
+from typing import TypeVar, Any 
+T = TypeVar("T")
+def identita(valore: Any)-> Any:
+    return valore 
+
+numero = identita(42)       #int 
+testo = identita("ciao")    # str 
+
+Non cambia nulla a valore esecuzionale, ma..
+
+print(numero)
+print(testo.upper())    # Se rimpiazziamo Any con Object dà problemi qua 
+
+Troppo largo = accetto tutto e perdo tipo 
+se troppo stretto = perdo attributi 
+
+T = qualsiasi cosa sia, il tipo è generico e garantisce che ritorna lo stesso tipo 
+identità di 42 è intero, chiamato l'identità il risultato sarà anch'esso di tipo vero.
+
+No limite di variabili generiche 
+
+PILA [T] CONSERVA IL TIPO DEGLI ELEMENTI 
+Esiste una classe chiamata Pila ed è una classe generica di tipo T 
+
+tutto ciò che viene definito è sempre definito nel termine di tipo T 
+
+from typing import Generic, TypeVar 
+T = TypeVar("T")
+
+class pila(Generic[T]):
+    def __init__(self)-> None:
+        self._dati: list[T] = []
+
+    def push(self,item:T) -> None:
+        self._dati.append(item)
+
+    def pop(self) -> T:
+        return self._dati.pop()
+
+classe invariante: evita che nella pila ci siano tipi diversi.
+
+UNA CLASSE SODDISFA UN PROTOCOL PER STRUTTURA 
