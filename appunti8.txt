@@ -412,3 +412,69 @@ INIZIA = API PUBBLICHE
 PRIORITA' = moduli critici 
 MISURA = errori e attrito 
 ESTENDI = POLICY GRADUALE 
+
+CAST
+Cast dell'elemento 
+Anche se affidato è intero, ti dico che è questo 
+
+from typing import cast 
+
+def leggi_codice() -> object:
+    return 42 
+
+dato = leggi_codice()
+testo = cast(str,dato)
+
+print(testo is dato )               
+print(type(testo).__name__)         # int
+
+
+DATACLASSES: ASPETTO IMPORTANTE
+default_factory e invarianti runtime 
+
+from dataclasses impot dataclass,field 
+
+@dataclass 
+class Ordine:
+    righe: list(str) = field(default_factory=list)
+
+    def __post_init__(self) → importante 
+# per controllare che qualcosa sia inizializzata dopo l'init 
+
+SELF 
+Self conserva il tipo della sottoclasse 
+
+con un ritorno annotato Contatore, il checker perderebbe il tipo della sottoclasse 
+
+from typing import Self 
+class Contatore:
+    def __init__(self) -> None:
+        self.valore = 0
+    def incrementa(self)-> Self:
+        self.valore += 1
+        return self 
+
+class Doppio(Contatore):
+    def doppio(self)-> int:
+        return self.valore*2
+c = Doppio().incrementa()
+print(print(c.doppio()))    # 2
+
+TYPEGUARD 
+from typing import TypeGuard 
+def solo_testi(
+    xs: list[object]
+) -> TypeGuard[list[str]]:
+    return all (isinstance(x,str) for x in xs)  # ritorna un booleano 
+
+def stampa(xs:list[object])-> None:
+    if solo_testi(xs):
+        print("/".join(xs)) # xs: list[str]
+    else:
+        print(xs)           # xs: list[object ]
+
+stampa(["Ada","Lin"])   # stampa join 
+stampa(["Ada",3])       # stampa lista 
+
+# Il corpo controlla davvero gli elementi. Typeguard comunica al checker la promessa del predicato.
+
