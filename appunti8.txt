@@ -256,3 +256,159 @@ class pila(Generic[T]):
 classe invariante: evita che nella pila ci siano tipi diversi.
 
 UNA CLASSE SODDISFA UN PROTOCOL PER STRUTTURA 
+from typing import Protocol 
+
+class Disegnabile(Protocol):
+    def draw(self) -> None: ...     # è di python, vuol dire che è un metodo che definiamo qua.
+                                    # Concetti astratti
+
+class Cerchio:
+    def draw(self) -> None:
+        print("cerchio")
+
+def render(x: Disegnabile) -> None: # Funzione che disegna, prende argomento di tipo disegnabile e 
+                                    # chiama draw 
+    x.draw()
+
+render(Cerchio())
+
+Tipo di x = Qualsiasi tipo che chiama Draw. Si può controllare staticamente. 
+Tipo cerchio? Troppo vincolante, ho solo chiesto che il tipo che noi staticamente stiamo passando 
+sia un tipo che offre un disegnabile... 
+
+Protocol è molto pythoniano
+
+Cerchio rispetta il protocollo e quindi va bene 
+Se il metodo di Cerchio è diverso allora ti dà una segnalazione che dice che Cerchio è un tipo 
+incompatibile al protocollo (e infatti di dà anche errore)
+
+LITERAL 
+Altre peculiarità del tipaggio statico: literal 
+Con il tipo Literal possiamo definire delle costanti 
+
+from typing import Literal 
+
+Modo = Literal["r","w"]         # può essere solo r o w 
+def apri(modo:Modo)->None:
+    print(modo)
+apri("r")
+apri("append")                  # Checker: valore non ammesso 
+
+FINAL 
+Vincola i valori 
+from typing import Final 
+
+MAX_TENTATIVI : Final[int] = 2  # Una volta assegnato, non si può più cambiarla 
+MAX_TENTATIVI = 5               # errore
+
+NOMI: Final[List[str]] = ["Ada"]
+NOMI.append("Lin")              # OK: Modifica la lista 
+NOMI = {}                       # Errore del checker 
+
+Li metto per limitare i danni e avere meno errori dopo 
+
+CLASSVAR 
+from typing import ClassVar 
+
+class Studente:
+    cursor: ClassVar[str] = "Prog 1"        # campi statici della classe, è di tipo stringa 
+                                            # ma è una variabile della classe
+    def __init__(self,nome:str) -> None:
+        self.nome = nome 
+
+a = Studente("Ada")
+b = Studente("Lin")
+Studente.corso = "Programmazione 1" # OK 
+print(a.corso, b.corso)
+a.corso = "Altro"                           # ERRORE del checker, accesso come un campo dell'oggetto, 
+                                            # non della classe 
+
+ANNOTATED ASSOCIA METADATI AL TIPO 
+from typing import Annotated, get_type_hints 
+
+Eta = Annotated[int, "0..120"]      # età è un tipo che non è niente di più di un intero, 
+                                    # però ti dò annotazioni con un commento
+def registra(eta:Eta)-> None: 
+    pass
+
+get_type_hints(registra,include_extras=True)    # estrae le typeints e dice 
+                                                # che la funzione registra deve prendere una variabile
+                                                # in quel range 
+# Scrivendo questo in domani ci saranno altre persone che creeranno la documentazione per chiamare 
+# la funzione registra 
+
+NEWTYPE 
+NewType distingue concetti con lo stesso runtime type 
+Si usa per creeare nuovi tipi 
+
+from typing import NewType 
+UserId = NewType("UserId",int)
+OrderId = NewType("OrderId",int)
+
+def carica_user(user_id: UserId)-> str:
+    return str(user_id)
+
+carica_user(UserId(42))
+carica_user(OrderId(42))
+# Checker: tipo distinto
+
+UserId!=OrderId 
+il valore resta un int durante il runtime. Questo non è una classe, è un int con un altro nome 
+L'oggetto resta un intero, ma cambia come noi lo interpretiamo 
+
+Da punto di vista di performance non cambia nulla.
+
+sono tutte per il type checker, a python non interessa.
+
+TYPEDDICT
+Vale anche per TypedDict
+d: dict[str,int] = {"titolo":1,"anno":2024,"rating":5.0}    # pylance si lamenta perché è un dizionario 
+                                                            # che va da stringhe all'unione 
+
+# Per questo definire questa roba funziona
+from typing import TypedDict 
+
+class Film(TypedDict):
+    titolo: str 
+    anno: int 
+    rating: float 
+
+film: Film = {
+    "titolo" : "Python",
+    "anno" : 2024,
+    "rating" : 5.0
+}
+
+Anche con dizionari eterogenei sono vincolato ad utilizzarli propriamente
+
+Effetto runtime: non cambia nulla: è solo un dizionario normale.
+
+Determinate tipi di valori sono concessi e altri no. 
+
+DATACLASS                               # CONSIGLIATO FORTEMENTE ALL'ESAME 
+from dataclasses import dataclasses
+
+@dataclass(frozen=True)
+class Utente:
+    nome: str 
+    attivo: bool = True
+
+u = Utente("Alice")
+print(u)
+# Utente(nome="Alice",attivo=True)
+
+Cosa faccio qua? Esiste e ha questi tipi, ma usando il decoratore, il dataclass ci permette 
+di definire automaticamente tutti gli altri metodi __init__, __repr__, __eq__ 
+(ma non fa type enforcement)
+
+Moto utile perché ci permette di scrivere meno codice più velocmente
+(A meno che non viene richesto diversamente)
+
+UNA BUONA ADOZIONE E' INCREMENTALE
+Devo scrivere tutto il codice tipato? NO, il type ints li utilizzi dove ha senso utilizzare, ovvero 
+nei punti cuori e complicati con affidamento dall'esterno 
+
+INIZIA = API PUBBLICHE
+PRIORITA' = moduli critici 
+MISURA = errori e attrito 
+ESTENDI = POLICY GRADUALE 
